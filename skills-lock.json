@@ -1,0 +1,11 @@
+{
+  "version": 1,
+  "skills": {
+    "swiftui-design-skill": {
+      "source": "wholiver/swiftui-design-skill",
+      "sourceType": "github",
+      "skillPath": "SKILL.md",
+      "computedHash": "7fd176658a4c6bd265592b5890bf069e30a211e32bf2e5f8f8a61fab72d33812"
+    }
+  }
+}
