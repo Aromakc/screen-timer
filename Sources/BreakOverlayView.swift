@@ -23,40 +23,49 @@ struct BreakOverlayView: View {
             )
             .ignoresSafeArea()
 
-            VStack(spacing: DesignTokens.spaceXL) {
-                HorizonPulseVisual(isAnimating: pulse)
-                    .frame(width: 320, height: 220)
+            VStack {
+                Spacer(minLength: 0)
 
-                VStack(spacing: DesignTokens.spaceS) {
-                    Text(prompt.title)
-                        .font(.system(size: 26, weight: .bold, design: .serif))
-                        .foregroundStyle(.primary)
-                        .multilineTextAlignment(.center)
+                VStack(spacing: DesignTokens.spaceXL) {
+                    HorizonPulseVisual(isAnimating: pulse)
+                        .frame(width: 420, height: 280)
 
-                    Text(prompt.detail)
-                        .font(.system(size: 14, weight: .regular, design: .default))
-                        .foregroundStyle(.secondary)
-                        .multilineTextAlignment(.center)
-                        .frame(maxWidth: 240)
-                        .lineLimit(3)
-                        .lineSpacing(2)
+                    VStack(spacing: DesignTokens.spaceS) {
+                        Text(prompt.title)
+                            .font(.system(size: 30, weight: .bold, design: .serif))
+                            .foregroundStyle(.primary)
+                            .multilineTextAlignment(.center)
 
-                    Text("\(secondsRemaining)s")
-                        .font(.system(size: 16, weight: .semibold, design: .rounded))
-                        .foregroundStyle(.primary)
+                        Text(prompt.detail)
+                            .font(.system(size: 16, weight: .regular, design: .default))
+                            .foregroundStyle(.secondary)
+                            .multilineTextAlignment(.center)
+                            .frame(maxWidth: 360)
+                            .lineLimit(3)
+                            .lineSpacing(3)
+
+                        Text("\(secondsRemaining)s")
+                            .font(.system(size: 18, weight: .semibold, design: .rounded))
+                            .foregroundStyle(.primary)
+                            .padding(.top, 2)
+                    }
+
+                    Button("End break early", action: onDismiss)
+                        .buttonStyle(SecondaryCapsuleButtonStyle())
                         .padding(.top, 2)
                 }
+                .frame(width: 520)
+                .padding(.horizontal, 56)
+                .padding(.vertical, 44)
+                .background(.thinMaterial, in: RoundedRectangle(cornerRadius: 34, style: .continuous))
+                .overlay(
+                    RoundedRectangle(cornerRadius: 34, style: .continuous)
+                        .stroke(Color.white.opacity(0.12), lineWidth: 1)
+                )
 
-                Button("End break early", action: onDismiss)
-                    .buttonStyle(SecondaryCapsuleButtonStyle())
-                    .padding(.top, 2)
+                Spacer(minLength: 0)
             }
-            .padding(DesignTokens.spaceXL)
-            .background(.thinMaterial, in: RoundedRectangle(cornerRadius: 30, style: .continuous))
-            .overlay(
-                RoundedRectangle(cornerRadius: 30, style: .continuous)
-                    .stroke(Color.white.opacity(0.12), lineWidth: 1)
-            )
+            .frame(maxWidth: .infinity, maxHeight: .infinity)
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity)
         .onAppear {
@@ -74,12 +83,14 @@ private struct HorizonPulseVisual: View {
         ZStack {
             Circle()
                 .fill(.white.opacity(0.14))
-                .frame(width: isAnimating ? 260 : 220, height: isAnimating ? 260 : 220)
-                .blur(radius: 10)
+                .frame(width: 320, height: 320)
+                .scaleEffect(isAnimating ? 1.12 : 0.96)
+                .blur(radius: 14)
 
             Circle()
                 .stroke(.white.opacity(0.35), lineWidth: 1.5)
-                .frame(width: isAnimating ? 198 : 176, height: isAnimating ? 198 : 176)
+                .frame(width: 240, height: 240)
+                .scaleEffect(isAnimating ? 1.08 : 0.97)
 
             Circle()
                 .fill(
@@ -87,11 +98,12 @@ private struct HorizonPulseVisual: View {
                         colors: [.white.opacity(0.94), .white.opacity(0.08)],
                         center: .center,
                         startRadius: 10,
-                        endRadius: 80
+                        endRadius: 100
                     )
                 )
-                .frame(width: 110, height: 110)
-                .offset(y: 26)
+                .frame(width: 130, height: 130)
+                .offset(y: 18)
+                .scaleEffect(isAnimating ? 1.04 : 0.98)
 
             Rectangle()
                 .fill(
@@ -101,9 +113,10 @@ private struct HorizonPulseVisual: View {
                         endPoint: .trailing
                     )
                 )
-                .frame(width: 250, height: 1)
-                .offset(y: 74)
+                .frame(width: 320, height: 1)
+                .offset(y: 82)
         }
+        .frame(width: 420, height: 280)
         .drawingGroup()
     }
 }

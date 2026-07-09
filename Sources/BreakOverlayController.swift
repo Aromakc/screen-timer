@@ -34,6 +34,7 @@ final class BreakOverlayController {
             window.level = .screenSaver
             window.collectionBehavior = [.canJoinAllSpaces, .fullScreenAuxiliary, .stationary]
             window.ignoresMouseEvents = false
+            window.setFrame(screen.frame, display: true)
             window.orderFrontRegardless()
             windows.append(window)
         }
