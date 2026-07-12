@@ -13,6 +13,7 @@ final class AppModel: ObservableObject {
     let settingsStore: SettingsStore
 
     private let overlayController = BreakOverlayController()
+    private let audioController = FocusAudioController()
     private var timerCancellable: AnyCancellable?
     private var lastTickDate = Date()
 
@@ -23,6 +24,7 @@ final class AppModel: ObservableObject {
         secondsUntilBreak = Int(settings.workInterval)
         observeSettings()
         startTicker()
+        updateFocusAudio()
     }
 
     var progressToBreak: Double {
@@ -44,12 +46,14 @@ final class AppModel: ObservableObject {
     func pauseTimer() {
         guard !isPaused else { return }
         isPaused = true
+        updateFocusAudio()
     }
 
     func resumeTimer() {
         guard isPaused else { return }
         isPaused = false
         lastTickDate = Date()
+        updateFocusAudio()
     }
 
     func startBreakNow() {
@@ -63,7 +67,7 @@ final class AppModel: ObservableObject {
 
     func skipBreak() {
         guard isBreakActive else { return }
-        endBreak()
+        endBreak(playCompletionSound: false)
     }
 
     func resetWorkTimer() {
@@ -84,6 +88,7 @@ final class AppModel: ObservableObject {
                 if self.isPaused != settings.launchPaused && self.secondsUntilBreak == Int(settings.workInterval) {
                     self.isPaused = settings.launchPaused
                 }
+                self.updateFocusAudio()
             }
             .store(in: &cancellableBag)
     }
@@ -110,11 +115,13 @@ final class AppModel: ObservableObject {
         if isBreakActive {
             breakSecondsRemaining = max(0, breakSecondsRemaining - elapsed)
             if breakSecondsRemaining == 0 {
-                endBreak()
+                endBreak(playCompletionSound: true)
             } else {
                 overlayController.update(
                     secondsRemaining: breakSecondsRemaining,
                     prompt: currentPrompt,
+                    presentation: settingsStore.settings.compactBreakMode ? .compact : .fullScreen,
+                    showVideo: settingsStore.settings.showBreakVideo,
                     onDismiss: { [weak self] in self?.skipBreak() }
                 )
             }
@@ -128,23 +135,34 @@ final class AppModel: ObservableObject {
     }
 
     private func beginBreak() {
-        AppActivator.bringAppToFront()
         isBreakActive = true
+        updateFocusAudio()
         currentPrompt = BreakPrompt.random()
         breakSecondsRemaining = Int(settingsStore.settings.breakDuration)
         overlayController.present(
             secondsRemaining: breakSecondsRemaining,
             prompt: currentPrompt,
+            presentation: settingsStore.settings.compactBreakMode ? .compact : .fullScreen,
+            showVideo: settingsStore.settings.showBreakVideo,
             onDismiss: { [weak self] in self?.skipBreak() }
         )
     }
 
-    private func endBreak() {
+    private func endBreak(playCompletionSound: Bool) {
         overlayController.dismiss()
         isBreakActive = false
         breakSecondsRemaining = 0
         secondsUntilBreak = Int(settingsStore.settings.workInterval)
         lastTickDate = Date()
+        if playCompletionSound {
+            audioController.playBreakCompletionSound()
+        }
+        updateFocusAudio()
+    }
+
+    private func updateFocusAudio() {
+        let shouldPlay = settingsStore.settings.focusSoundtrackEnabled && !isPaused && !isBreakActive
+        audioController.setFocusSoundtrackPlaying(shouldPlay)
     }
 
     func format(seconds: Int) -> String {

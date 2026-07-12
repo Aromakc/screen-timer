@@ -26,7 +26,7 @@ final class SettingsWindowController {
             contentViewController: hostingController
         )
         window.title = "Screen Timer Settings"
-        window.setContentSize(NSSize(width: 520, height: 470))
+        window.setContentSize(NSSize(width: 560, height: 680))
         window.styleMask = [.titled, .closable, .miniaturizable, .fullSizeContentView]
         window.titlebarAppearsTransparent = true
         window.isReleasedWhenClosed = false

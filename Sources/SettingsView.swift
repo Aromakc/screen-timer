@@ -6,6 +6,9 @@ struct SettingsView: View {
     @State private var intervalMinutes: Double
     @State private var breakSeconds: Double
     @State private var launchPaused: Bool
+    @State private var compactBreakMode: Bool
+    @State private var showBreakVideo: Bool
+    @State private var focusSoundtrackEnabled: Bool
 
     init(settingsStore: SettingsStore) {
         self.settingsStore = settingsStore
@@ -13,6 +16,9 @@ struct SettingsView: View {
         _intervalMinutes = State(initialValue: settings.workInterval / 60)
         _breakSeconds = State(initialValue: settings.breakDuration)
         _launchPaused = State(initialValue: settings.launchPaused)
+        _compactBreakMode = State(initialValue: settings.compactBreakMode)
+        _showBreakVideo = State(initialValue: settings.showBreakVideo)
+        _focusSoundtrackEnabled = State(initialValue: settings.focusSoundtrackEnabled)
     }
 
     var body: some View {
@@ -69,6 +75,8 @@ struct SettingsView: View {
                         RoundedRectangle(cornerRadius: DesignTokens.radiusM, style: .continuous)
                             .fill(DesignTokens.nightSurface)
                     )
+
+                    preferencesCard
                 }
 
                 HStack(spacing: DesignTokens.spaceM) {
@@ -77,6 +85,9 @@ struct SettingsView: View {
                         intervalMinutes = AppSettings.default.workInterval / 60
                         breakSeconds = AppSettings.default.breakDuration
                         launchPaused = AppSettings.default.launchPaused
+                        compactBreakMode = AppSettings.default.compactBreakMode
+                        showBreakVideo = AppSettings.default.showBreakVideo
+                        focusSoundtrackEnabled = AppSettings.default.focusSoundtrackEnabled
                         save()
                     }
                     .buttonStyle(SecondaryPanelButtonStyle())
@@ -117,8 +128,51 @@ struct SettingsView: View {
         settingsStore.settings = AppSettings(
             workInterval: intervalMinutes * 60,
             breakDuration: breakSeconds,
-            launchPaused: launchPaused
+            launchPaused: launchPaused,
+            compactBreakMode: compactBreakMode,
+            showBreakVideo: showBreakVideo,
+            focusSoundtrackEnabled: focusSoundtrackEnabled
         )
+    }
+
+    private var preferencesCard: some View {
+        VStack(alignment: .leading, spacing: DesignTokens.spaceM) {
+            preferenceToggle(
+                title: "Compact break mode",
+                detail: "Show a top-center panel instead of taking over every display.",
+                isOn: $compactBreakMode
+            )
+            Divider()
+            preferenceToggle(
+                title: "Show break video",
+                detail: "Play a locally bundled break-video clip when one is available.",
+                isOn: $showBreakVideo
+            )
+            Divider()
+            preferenceToggle(
+                title: "Focus soundtrack",
+                detail: "Loop a locally bundled focus-soundtrack audio file while focusing.",
+                isOn: $focusSoundtrackEnabled
+            )
+        }
+        .padding(DesignTokens.spaceL)
+        .background(
+            RoundedRectangle(cornerRadius: DesignTokens.radiusM, style: .continuous)
+                .fill(DesignTokens.nightSurface)
+        )
+    }
+
+    private func preferenceToggle(title: String, detail: String, isOn: Binding<Bool>) -> some View {
+        Toggle(isOn: isOn) {
+            VStack(alignment: .leading, spacing: DesignTokens.spaceXS) {
+                Text(title)
+                    .font(.system(size: 14, weight: .semibold))
+                Text(detail)
+                    .font(.system(size: 12))
+                    .foregroundStyle(.secondary)
+            }
+        }
+        .toggleStyle(.switch)
     }
 }
 

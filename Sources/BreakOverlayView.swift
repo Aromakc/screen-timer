@@ -3,121 +3,116 @@ import SwiftUI
 struct BreakOverlayView: View {
     let secondsRemaining: Int
     let prompt: BreakPrompt
+    let showVideo: Bool
     let onDismiss: () -> Void
-
-    @State private var pulse = false
 
     var body: some View {
         ZStack {
-            Rectangle()
-                .fill(.black)
-                .ignoresSafeArea()
+            DesignTokens.overlayBase.opacity(0.96).ignoresSafeArea()
 
-            LinearGradient(
-                colors: [
-                    DesignTokens.overlayBase.opacity(0.7),
-                    DesignTokens.overlayBase.opacity(0.95)
-                ],
-                startPoint: .top,
-                endPoint: .bottom
-            )
-            .ignoresSafeArea()
-
-            VStack {
-                Spacer(minLength: 0)
-
-                VStack(spacing: DesignTokens.spaceXL) {
-                    HorizonPulseVisual(isAnimating: pulse)
-                        .frame(width: 420, height: 280)
-
-                    VStack(spacing: DesignTokens.spaceS) {
-                        Text(prompt.title)
-                            .font(.system(size: 30, weight: .bold, design: .serif))
-                            .foregroundStyle(.primary)
-                            .multilineTextAlignment(.center)
-
-                        Text(prompt.detail)
-                            .font(.system(size: 16, weight: .regular, design: .default))
-                            .foregroundStyle(.secondary)
-                            .multilineTextAlignment(.center)
-                            .frame(maxWidth: 360)
-                            .lineLimit(3)
-                            .lineSpacing(3)
-
-                        Text("\(secondsRemaining)s")
-                            .font(.system(size: 18, weight: .semibold, design: .rounded))
-                            .foregroundStyle(.primary)
-                            .padding(.top, 2)
-                    }
-
-                    Button("End break early", action: onDismiss)
-                        .buttonStyle(SecondaryCapsuleButtonStyle())
-                        .padding(.top, 2)
+            VStack(spacing: DesignTokens.spaceXL) {
+                if showVideo {
+                    BreakVideoView(source: MediaAssets.breakVideoSource)
+                        .frame(width: 520, height: 292)
+                        .clipShape(RoundedRectangle(cornerRadius: DesignTokens.radiusL, style: .continuous))
                 }
-                .frame(width: 520)
-                .padding(.horizontal, 56)
-                .padding(.vertical, 44)
-                .background(.thinMaterial, in: RoundedRectangle(cornerRadius: 34, style: .continuous))
-                .overlay(
-                    RoundedRectangle(cornerRadius: 34, style: .continuous)
-                        .stroke(Color.white.opacity(0.12), lineWidth: 1)
-                )
 
-                Spacer(minLength: 0)
+                breakCopy
+
+                Button("End break early", action: onDismiss)
+                    .buttonStyle(SecondaryCapsuleButtonStyle())
             }
-            .frame(maxWidth: .infinity, maxHeight: .infinity)
+            .frame(width: 600)
+            .padding(.horizontal, DesignTokens.spaceXXL)
+            .padding(.vertical, DesignTokens.spaceXL)
+            .background(.thinMaterial, in: RoundedRectangle(cornerRadius: 34, style: .continuous))
+            .overlay {
+                RoundedRectangle(cornerRadius: 34, style: .continuous)
+                    .stroke(.white.opacity(0.12), lineWidth: 1)
+            }
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity)
-        .onAppear {
-            withAnimation(.easeInOut(duration: 3.2).repeatForever(autoreverses: true)) {
-                pulse = true
-            }
+    }
+
+    private var breakCopy: some View {
+        VStack(spacing: DesignTokens.spaceS) {
+            Text(prompt.title)
+                .font(.system(size: 30, weight: .bold, design: .serif))
+                .multilineTextAlignment(.center)
+
+            Text(prompt.detail)
+                .font(.system(size: 16))
+                .foregroundStyle(.secondary)
+                .multilineTextAlignment(.center)
+                .frame(maxWidth: 420)
+                .lineLimit(3)
+                .lineSpacing(3)
+
+            Text("\(secondsRemaining)s")
+                .font(.system(size: 18, weight: .semibold, design: .rounded))
+                .padding(.top, 2)
         }
     }
 }
 
-private struct HorizonPulseVisual: View {
-    let isAnimating: Bool
+struct CompactBreakView: View {
+    let secondsRemaining: Int
+    let prompt: BreakPrompt
+    let showVideo: Bool
+    let onDismiss: () -> Void
 
     var body: some View {
-        ZStack {
-            Circle()
-                .fill(.white.opacity(0.14))
-                .frame(width: 320, height: 320)
-                .scaleEffect(isAnimating ? 1.12 : 0.96)
-                .blur(radius: 14)
+        HStack(spacing: DesignTokens.spaceM) {
+            if showVideo, let videoURL = MediaAssets.breakVideoURL {
+                BreakVideoView(source: .local(videoURL))
+                    .frame(width: 128, height: 96)
+                    .clipShape(RoundedRectangle(cornerRadius: DesignTokens.radiusS, style: .continuous))
+            } else {
+                Image(systemName: "eye")
+                    .font(.system(size: 22, weight: .medium))
+                    .foregroundStyle(DesignTokens.horizonAccent)
+                    .frame(width: 44, height: 44)
+            }
 
-            Circle()
-                .stroke(.white.opacity(0.35), lineWidth: 1.5)
-                .frame(width: 240, height: 240)
-                .scaleEffect(isAnimating ? 1.08 : 0.97)
-
-            Circle()
-                .fill(
-                    RadialGradient(
-                        colors: [.white.opacity(0.94), .white.opacity(0.08)],
-                        center: .center,
-                        startRadius: 10,
-                        endRadius: 100
-                    )
-                )
-                .frame(width: 130, height: 130)
-                .offset(y: 18)
-                .scaleEffect(isAnimating ? 1.04 : 0.98)
-
-            Rectangle()
-                .fill(
-                    LinearGradient(
-                        colors: [.white.opacity(0), .white.opacity(0.35), .white.opacity(0)],
-                        startPoint: .leading,
-                        endPoint: .trailing
-                    )
-                )
-                .frame(width: 320, height: 1)
-                .offset(y: 82)
+            VStack(alignment: .leading, spacing: DesignTokens.spaceXS) {
+                HStack {
+                    Text(prompt.title)
+                        .font(.system(size: 15, weight: .semibold, design: .serif))
+                        .lineLimit(1)
+                    Spacer(minLength: DesignTokens.spaceS)
+                    Text("\(secondsRemaining)s")
+                        .font(.system(size: 14, weight: .semibold, design: .rounded))
+                }
+                Text(prompt.detail)
+                    .font(.system(size: 12))
+                    .foregroundStyle(.secondary)
+                    .lineLimit(2)
+                Button("End break", action: onDismiss)
+                    .buttonStyle(.plain)
+                    .font(.system(size: 12, weight: .semibold))
+                    .foregroundStyle(DesignTokens.horizonAccent)
+                    .frame(minHeight: 24)
+            }
         }
-        .frame(width: 420, height: 280)
-        .drawingGroup()
+        .frame(maxWidth: .infinity, maxHeight: .infinity)
+        .padding(DesignTokens.spaceM)
+        .background(.regularMaterial, in: UnevenRoundedRectangle(
+            topLeadingRadius: 4,
+            bottomLeadingRadius: DesignTokens.radiusL,
+            bottomTrailingRadius: DesignTokens.radiusL,
+            topTrailingRadius: 4,
+            style: .continuous
+        ))
+        .overlay {
+            UnevenRoundedRectangle(
+                topLeadingRadius: 4,
+                bottomLeadingRadius: DesignTokens.radiusL,
+                bottomTrailingRadius: DesignTokens.radiusL,
+                topTrailingRadius: 4,
+                style: .continuous
+            )
+            .stroke(.white.opacity(0.14), lineWidth: 1)
+        }
     }
 }
 
@@ -126,16 +121,12 @@ private struct SecondaryCapsuleButtonStyle: ButtonStyle {
         configuration.label
             .font(.system(size: 13, weight: .semibold))
             .foregroundStyle(DesignTokens.moonText)
-            .padding(.horizontal, 16)
+            .padding(.horizontal, DesignTokens.spaceM)
             .padding(.vertical, 10)
             .background(
                 Capsule()
-                    .fill(DesignTokens.nightElevated.opacity(configuration.isPressed ? 0.8 : 1))
-                    .overlay(
-                        Capsule()
-                            .stroke(DesignTokens.mistText.opacity(0.28), lineWidth: 1)
-                    )
+                    .fill(.white.opacity(configuration.isPressed ? 0.16 : 0.1))
+                    .overlay { Capsule().stroke(.white.opacity(0.16), lineWidth: 1) }
             )
-            .contentShape(Capsule())
     }
 }
