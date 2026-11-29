@@ -156,6 +156,19 @@ private struct YouTubeBreakVideoView: NSViewRepresentable {
               overflow: hidden;
               background: #05070B;
             }
+
+            /* The player shows its title and "More videos" overlays on hover, while
+               paused, and briefly after playback starts. Mouse input is disabled and
+               the video is revealed once that initial overlay has faded. */
+            iframe {
+              pointer-events: none;
+              opacity: 0;
+              transition: opacity 0.8s ease;
+            }
+
+            iframe.revealed {
+              opacity: 1;
+            }
           </style>
         </head>
         <body>
@@ -163,6 +176,7 @@ private struct YouTubeBreakVideoView: NSViewRepresentable {
           <script src="https://www.youtube.com/iframe_api"></script>
           <script>
             let player;
+            let revealTimer;
 
             function onYouTubeIframeAPIReady() {
               player = new YT.Player('player', {
@@ -175,10 +189,15 @@ private struct YouTubeBreakVideoView: NSViewRepresentable {
                   fs: 0,
                   playsinline: 1,
                   rel: 0,
+                  iv_load_policy: 3,
+                  // Looping a single video requires it to be listed as its own playlist.
+                  loop: 1,
+                  playlist: '\(videoID)',
                   origin: 'https://github.com'
                 },
                 events: {
                   onReady: startPlayback,
+                  onStateChange: handleStateChange,
                   onAutoplayBlocked: retryMuted
                 }
               });
@@ -191,6 +210,22 @@ private struct YouTubeBreakVideoView: NSViewRepresentable {
               window.setTimeout(function () {
                 event.target.unMute();
               }, 1500);
+            }
+
+            function handleStateChange(event) {
+              if (event.data === YT.PlayerState.PLAYING) {
+                scheduleReveal(4000);
+              } else if (event.data === YT.PlayerState.PAUSED || event.data === YT.PlayerState.ENDED) {
+                // Keep playback continuous so the paused and end screens never appear.
+                player.playVideo();
+              }
+            }
+
+            function scheduleReveal(delay) {
+              if (revealTimer) return;
+              revealTimer = window.setTimeout(function () {
+                player.getIframe().classList.add('revealed');
+              }, delay);
             }
 
             function retryMuted() {

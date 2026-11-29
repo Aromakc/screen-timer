@@ -1,4 +1,10 @@
-# Screen Timer
+<p align="center">
+  <img src="Assets/screen-timer-logo.svg" width="128" height="128" alt="Screen Timer logo">
+</p>
+
+<h1 align="center">Screen Timer</h1>
+
+<p align="center">A calm macOS menu bar timer that reminds you to look away from the screen.</p>
 
 Screen Timer is a lightweight macOS menu bar app for timed focus cycles and short screen breaks. It stays out of the Dock, counts down your current work interval, and presents a full-screen break overlay when it is time to step away.
 
