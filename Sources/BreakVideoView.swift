@@ -66,21 +66,79 @@ private struct LocalBreakVideoView: NSViewRepresentable {
 private struct YouTubeBreakVideoView: NSViewRepresentable {
     let videoID: String
 
+    /// YouTube requires embeds to come from an identifiable https origin, so the
+    /// inline page is attributed to this project's own repository.
+    static let embedOrigin = URL(string: "https://github.com/Aromakc/screen-timer/")!
+
+    func makeCoordinator() -> Coordinator {
+        Coordinator()
+    }
+
     func makeNSView(context: Context) -> WKWebView {
         let configuration = WKWebViewConfiguration()
         configuration.allowsAirPlayForMediaPlayback = false
         configuration.mediaTypesRequiringUserActionForPlayback = []
+        // Don't persist YouTube cookies or tracking data between breaks.
+        configuration.websiteDataStore = .nonPersistent()
 
         let view = WKWebView(frame: .zero, configuration: configuration)
-        view.setValue(false, forKey: "drawsBackground")
-        view.loadHTMLString(embedHTML, baseURL: embedOrigin)
+        view.navigationDelegate = context.coordinator
+        view.uiDelegate = context.coordinator
+        view.underPageBackgroundColor = NSColor(red: 0x05 / 255, green: 0x07 / 255, blue: 0x0B / 255, alpha: 1)
+        // The ID is interpolated into JavaScript, so only load well-formed YouTube IDs.
+        if isValidVideoID {
+            view.loadHTMLString(embedHTML, baseURL: Self.embedOrigin)
+        }
         return view
+    }
+
+    private var isValidVideoID: Bool {
+        videoID.wholeMatch(of: /[A-Za-z0-9_-]{11}/) != nil
     }
 
     func updateNSView(_ nsView: WKWebView, context: Context) {}
 
-    private var embedOrigin: URL {
-        URL(string: "https://github.com/Aromakc/screen-timer/")!
+    /// Keeps the overlay web view pinned to the embedded player: the top-level page
+    /// can't navigate away, only YouTube may load in sub-frames, and popups are dropped.
+    final class Coordinator: NSObject, WKNavigationDelegate, WKUIDelegate {
+        private static let allowedFrameHosts: Set<String> = [
+            "www.youtube-nocookie.com",
+            "youtube-nocookie.com",
+            "www.youtube.com",
+            "youtube.com"
+        ]
+
+        func webView(
+            _ webView: WKWebView,
+            decidePolicyFor navigationAction: WKNavigationAction,
+            decisionHandler: @escaping @MainActor (WKNavigationActionPolicy) -> Void
+        ) {
+            let url = navigationAction.request.url
+            let isMainFrame = navigationAction.targetFrame?.isMainFrame ?? true
+
+            if isMainFrame {
+                // Only the initial loadHTMLString navigation is allowed in the main frame.
+                decisionHandler(url == YouTubeBreakVideoView.embedOrigin ? .allow : .cancel)
+                return
+            }
+
+            if url?.scheme == "about" {
+                decisionHandler(.allow)
+            } else if url?.scheme == "https", let host = url?.host, Self.allowedFrameHosts.contains(host) {
+                decisionHandler(.allow)
+            } else {
+                decisionHandler(.cancel)
+            }
+        }
+
+        func webView(
+            _ webView: WKWebView,
+            createWebViewWith configuration: WKWebViewConfiguration,
+            for navigationAction: WKNavigationAction,
+            windowFeatures: WKWindowFeatures
+        ) -> WKWebView? {
+            nil
+        }
     }
 
     private var embedHTML: String {
@@ -108,6 +166,7 @@ private struct YouTubeBreakVideoView: NSViewRepresentable {
 
             function onYouTubeIframeAPIReady() {
               player = new YT.Player('player', {
+                host: 'https://www.youtube-nocookie.com',
                 videoId: '\(videoID)',
                 playerVars: {
                   autoplay: 1,

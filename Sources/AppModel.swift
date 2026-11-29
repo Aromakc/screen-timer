@@ -2,58 +2,58 @@ import AppKit
 import Combine
 import Foundation
 
+/// Drives the focus/break cycle: counts down the work interval, then presents a
+/// break overlay for the configured duration.
 @MainActor
 final class AppModel: ObservableObject {
-    @Published private(set) var isPaused: Bool
+    @Published private(set) var isPaused = false
     @Published private(set) var isBreakActive = false
     @Published private(set) var secondsUntilBreak: Int
     @Published private(set) var breakSecondsRemaining = 0
-    @Published private(set) var currentPrompt = BreakPrompt.random()
 
     let settingsStore: SettingsStore
 
     private let overlayController = BreakOverlayController()
-    private let audioController = FocusAudioController()
     private var timerCancellable: AnyCancellable?
+    private var settingsCancellable: AnyCancellable?
     private var lastTickDate = Date()
+    /// Timing for the active break; `nil` while focusing.
+    private var breakClock: BreakClock?
 
     init(settingsStore: SettingsStore = SettingsStore()) {
         self.settingsStore = settingsStore
-        let settings = settingsStore.settings
-        isPaused = settings.launchPaused
-        secondsUntilBreak = Int(settings.workInterval)
+        secondsUntilBreak = Int(settingsStore.settings.workInterval)
         observeSettings()
         startTicker()
-        updateFocusAudio()
     }
 
-    var progressToBreak: Double {
-        let total = max(settingsStore.settings.workInterval, 1)
-        let remaining = max(Double(secondsUntilBreak), 0)
-        return 1 - (remaining / total)
-    }
-
-    var statusText: String {
+    /// Progress through the current phase: the focus interval, or the break while one is active.
+    var phaseProgress: Double {
         if isBreakActive {
-            return "Break in progress"
+            let total = max(settingsStore.settings.breakDuration, 1)
+            return 1 - Double(breakSecondsRemaining) / total
         }
-        if isPaused {
-            return "Paused"
-        }
-        return "Next break in \(format(seconds: secondsUntilBreak))"
+        let total = max(settingsStore.settings.workInterval, 1)
+        return 1 - max(Double(secondsUntilBreak), 0) / total
     }
 
     func pauseTimer() {
         guard !isPaused else { return }
         isPaused = true
-        updateFocusAudio()
+        if let breakClock {
+            self.breakClock = breakClock.paused(at: Date())
+            refreshOverlay()
+        }
     }
 
     func resumeTimer() {
         guard isPaused else { return }
         isPaused = false
         lastTickDate = Date()
-        updateFocusAudio()
+        if let breakClock {
+            self.breakClock = breakClock.resumed(at: Date())
+            refreshOverlay()
+        }
     }
 
     func startBreakNow() {
@@ -61,39 +61,27 @@ final class AppModel: ObservableObject {
         beginBreak()
     }
 
-    func openSettings() {
-        SettingsWindowController.shared.show(settingsStore: settingsStore)
-    }
-
     func skipBreak() {
         guard isBreakActive else { return }
         endBreak(playCompletionSound: false)
     }
 
-    func resetWorkTimer() {
-        secondsUntilBreak = Int(settingsStore.settings.workInterval)
-        lastTickDate = Date()
+    func openSettings() {
+        SettingsWindowController.shared.show(settingsStore: settingsStore)
     }
 
     private func observeSettings() {
-        settingsStore.$settings
+        settingsCancellable = settingsStore.$settings
             .sink { [weak self] settings in
                 guard let self else { return }
-                if !self.isBreakActive {
-                    self.secondsUntilBreak = min(self.secondsUntilBreak, Int(settings.workInterval))
-                    if self.secondsUntilBreak <= 0 || self.secondsUntilBreak > Int(settings.workInterval) {
-                        self.secondsUntilBreak = Int(settings.workInterval)
-                    }
+                let workInterval = Int(settings.workInterval)
+                if !self.isBreakActive, self.secondsUntilBreak <= 0 || self.secondsUntilBreak > workInterval {
+                    self.secondsUntilBreak = workInterval
                 }
-                if self.isPaused != settings.launchPaused && self.secondsUntilBreak == Int(settings.workInterval) {
-                    self.isPaused = settings.launchPaused
-                }
-                self.updateFocusAudio()
+                // Apply style or video changes to a break that is already on screen.
+                self.refreshOverlay(settings: settings)
             }
-            .store(in: &cancellableBag)
     }
-
-    private var cancellableBag: Set<AnyCancellable> = []
 
     private func startTicker() {
         timerCancellable = Timer.publish(every: 1, on: .main, in: .common)
@@ -104,29 +92,22 @@ final class AppModel: ObservableObject {
     }
 
     private func handleTick(now: Date) {
-        let elapsed = Int(now.timeIntervalSince(lastTickDate))
-        guard elapsed > 0 else { return }
-        lastTickDate = now
+        guard !isPaused else { return }
 
-        if isPaused {
-            return
-        }
-
-        if isBreakActive {
-            breakSecondsRemaining = max(0, breakSecondsRemaining - elapsed)
-            if breakSecondsRemaining == 0 {
+        if let breakClock {
+            let remaining = breakClock.remaining(at: now)
+            breakSecondsRemaining = Int(remaining.rounded(.up))
+            if remaining <= 0 {
                 endBreak(playCompletionSound: true)
-            } else {
-                overlayController.update(
-                    secondsRemaining: breakSecondsRemaining,
-                    prompt: currentPrompt,
-                    presentation: settingsStore.settings.compactBreakMode ? .compact : .fullScreen,
-                    showVideo: settingsStore.settings.showBreakVideo,
-                    onDismiss: { [weak self] in self?.skipBreak() }
-                )
             }
             return
         }
+
+        // Advance by whole seconds and carry the fractional remainder forward, so
+        // timer jitter never drops a second.
+        let elapsed = Int(now.timeIntervalSince(lastTickDate))
+        guard elapsed > 0 else { return }
+        lastTickDate = lastTickDate.addingTimeInterval(TimeInterval(elapsed))
 
         secondsUntilBreak = max(0, secondsUntilBreak - elapsed)
         if secondsUntilBreak == 0 {
@@ -135,39 +116,43 @@ final class AppModel: ObservableObject {
     }
 
     private func beginBreak() {
+        let duration = settingsStore.settings.breakDuration
+        let clock = BreakClock(duration: duration, paused: isPaused)
+        breakClock = clock
         isBreakActive = true
-        updateFocusAudio()
-        currentPrompt = BreakPrompt.random()
-        breakSecondsRemaining = Int(settingsStore.settings.breakDuration)
+        breakSecondsRemaining = Int(duration)
         overlayController.present(
-            secondsRemaining: breakSecondsRemaining,
-            prompt: currentPrompt,
-            presentation: settingsStore.settings.compactBreakMode ? .compact : .fullScreen,
+            clock: clock,
+            presentation: breakPresentation(for: settingsStore.settings),
             showVideo: settingsStore.settings.showBreakVideo,
             onDismiss: { [weak self] in self?.skipBreak() }
         )
     }
 
+    private func refreshOverlay(settings: AppSettings? = nil) {
+        guard let breakClock else { return }
+        let settings = settings ?? settingsStore.settings
+        overlayController.update(
+            clock: breakClock,
+            presentation: breakPresentation(for: settings),
+            showVideo: settings.showBreakVideo,
+            onDismiss: { [weak self] in self?.skipBreak() }
+        )
+    }
+
+    private func breakPresentation(for settings: AppSettings) -> BreakPresentation {
+        settings.compactBreakMode ? .compact : .fullScreen
+    }
+
     private func endBreak(playCompletionSound: Bool) {
         overlayController.dismiss()
+        breakClock = nil
         isBreakActive = false
         breakSecondsRemaining = 0
         secondsUntilBreak = Int(settingsStore.settings.workInterval)
         lastTickDate = Date()
         if playCompletionSound {
-            audioController.playBreakCompletionSound()
+            NSSound(named: "Glass")?.play()
         }
-        updateFocusAudio()
-    }
-
-    private func updateFocusAudio() {
-        let shouldPlay = settingsStore.settings.focusSoundtrackEnabled && !isPaused && !isBreakActive
-        audioController.setFocusSoundtrackPlaying(shouldPlay)
-    }
-
-    func format(seconds: Int) -> String {
-        let minutes = seconds / 60
-        let remainder = seconds % 60
-        return "\(minutes)m \(remainder)s"
     }
 }

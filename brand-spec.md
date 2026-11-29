@@ -17,7 +17,7 @@ Quiet, dark, restorative. The app should feel like a calm interruption rather th
 
 ## Typography
 
-- Display: system serif
+- Display: SF Pro Rounded
 - Body: SF Pro
 
 ## Spacing Grid

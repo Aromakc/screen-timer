@@ -1,93 +1,98 @@
 import SwiftUI
 
+/// App mark: a sun partway along its arc above a horizon. Mirrors
+/// `Assets/screen-timer-logo.svg`, with coordinates expressed as fractions of the side length.
 struct LogoMarkView: View {
+    private static let sky = Color(red: 0.95, green: 0.64, blue: 0.36)
+    private static let moon = Color(red: 0.96, green: 0.95, blue: 0.92)
+
     var body: some View {
-        GeometryReader { geometry in
-            let width = geometry.size.width
-            let height = geometry.size.height
-            let center = CGPoint(x: width / 2, y: height * 0.45)
-            let sunRadius = min(width, height) * 0.095
-
-            ZStack {
-                RoundedRectangle(cornerRadius: width * 0.2, style: .continuous)
-                    .fill(.white.opacity(0.06))
-
-                EyeOutlineShape()
-                    .stroke(.white.opacity(0.92), style: StrokeStyle(lineWidth: width * 0.05, lineCap: .round, lineJoin: .round))
-                    .padding(.horizontal, width * 0.13)
-                    .padding(.vertical, height * 0.24)
-
-                Circle()
-                    .fill(.white.opacity(0.86))
-                    .frame(width: sunRadius * 2, height: sunRadius * 2)
-                    .position(center)
-
-                DistantLandscapeShape()
-                    .fill(.white.opacity(0.38))
-                    .frame(width: width * 0.58, height: height * 0.21)
-                    .offset(y: height * 0.1)
-
-                ForegroundLandscapeShape()
-                    .fill(.white.opacity(0.16))
-                    .frame(width: width * 0.49, height: height * 0.18)
-                    .offset(x: width * 0.08, y: height * 0.18)
+        Canvas { context, size in
+            let side = min(size.width, size.height)
+            func point(_ x: CGFloat, _ y: CGFloat) -> CGPoint { CGPoint(x: x * side, y: y * side) }
+            func circle(_ center: CGPoint, _ radius: CGFloat) -> Path {
+                Path(ellipseIn: CGRect(x: center.x - radius, y: center.y - radius, width: radius * 2, height: radius * 2))
             }
-            .clipShape(RoundedRectangle(cornerRadius: width * 0.2, style: .continuous))
+
+            let bounds = CGRect(x: 0, y: 0, width: side, height: side)
+            let tile = Path(roundedRect: bounds, cornerRadius: side * 0.2245, style: .continuous)
+            context.clip(to: tile)
+
+            let horizonY = 0.68 * side
+            let arcCenter = point(0.5, 0.68)
+            let arcRadius = 0.303 * side
+            let sun = point(0.638, 0.409)
+            // Angle of the sun on the arc, measured in screen coordinates.
+            let sunAngle = Angle(radians: atan2(sun.y - arcCenter.y, sun.x - arcCenter.x))
+
+            // Night sky with a warm glow rising from the horizon.
+            context.fill(tile, with: .linearGradient(
+                Gradient(colors: [Color(red: 0.10, green: 0.125, blue: 0.19), Color(red: 0.035, green: 0.045, blue: 0.063)]),
+                startPoint: .zero,
+                endPoint: CGPoint(x: 0, y: side)
+            ))
+            context.fill(tile, with: .radialGradient(
+                Gradient(colors: [Self.sky.opacity(0.38), Self.sky.opacity(0)]),
+                center: point(0.5, 0.704),
+                startRadius: 0,
+                endRadius: 0.51 * side
+            ))
+
+            for (x, y, radius, opacity) in [(0.204, 0.221, 0.006, 0.55), (0.330, 0.138, 0.004, 0.35), (0.801, 0.184, 0.0055, 0.45), (0.874, 0.330, 0.0036, 0.3)] {
+                context.fill(circle(point(x, y), radius * side), with: .color(Self.moon.opacity(opacity)))
+            }
+
+            // Remaining path as dots, travelled path as a solid trail.
+            var remaining = Path()
+            remaining.addArc(center: arcCenter, radius: arcRadius, startAngle: sunAngle, endAngle: .degrees(0), clockwise: false)
+            context.stroke(remaining, with: .color(Self.moon.opacity(0.32)), style: StrokeStyle(
+                lineWidth: 0.0146 * side, lineCap: .round, dash: [0.0001, 0.0364 * side]
+            ))
+
+            var trail = Path()
+            trail.addArc(center: arcCenter, radius: arcRadius, startAngle: .degrees(180), endAngle: sunAngle, clockwise: false)
+            context.stroke(trail, with: .linearGradient(
+                Gradient(colors: [Self.sky.opacity(0.05), Self.sky]),
+                startPoint: point(0.197, 0.68),
+                endPoint: sun
+            ), style: StrokeStyle(lineWidth: 0.0316 * side, lineCap: .round))
+
+            // Ground, horizon line and reflections.
+            context.fill(Path(CGRect(x: 0, y: horizonY, width: side, height: side - horizonY)), with: .color(.black.opacity(0.45)))
+            context.fill(
+                Path(roundedRect: CGRect(x: 0.109 * side, y: horizonY - 0.0085 * side, width: 0.782 * side, height: 0.017 * side), cornerRadius: 0.0085 * side),
+                with: .linearGradient(
+                    Gradient(stops: [
+                        .init(color: Self.moon.opacity(0), location: 0),
+                        .init(color: Self.moon.opacity(0.85), location: 0.5),
+                        .init(color: Self.moon.opacity(0), location: 1)
+                    ]),
+                    startPoint: point(0.109, 0.68),
+                    endPoint: point(0.891, 0.68)
+                )
+            )
+            context.fill(Path(roundedRect: CGRect(x: 0.590 * side, y: 0.733 * side, width: 0.097 * side, height: 0.0146 * side), cornerRadius: 0.0073 * side), with: .color(Self.sky.opacity(0.45)))
+            context.fill(Path(roundedRect: CGRect(x: 0.612 * side, y: 0.779 * side, width: 0.053 * side, height: 0.012 * side), cornerRadius: 0.006 * side), with: .color(Self.sky.opacity(0.25)))
+
+            // Sun with halo.
+            context.fill(circle(sun, 0.158 * side), with: .radialGradient(
+                Gradient(colors: [Self.sky.opacity(0.65), Self.sky.opacity(0)]),
+                center: sun,
+                startRadius: 0,
+                endRadius: 0.158 * side
+            ))
+            context.fill(circle(sun, 0.0607 * side), with: .radialGradient(
+                Gradient(stops: [
+                    .init(color: Color(red: 1, green: 0.97, blue: 0.93), location: 0),
+                    .init(color: Color(red: 0.96, green: 0.75, blue: 0.48), location: 0.55),
+                    .init(color: Color(red: 0.92, green: 0.54, blue: 0.27), location: 1)
+                ]),
+                center: point(0.621, 0.392),
+                startRadius: 0,
+                endRadius: 0.07 * side
+            ))
         }
         .aspectRatio(1, contentMode: .fit)
-    }
-}
-
-private struct EyeOutlineShape: Shape {
-    func path(in rect: CGRect) -> Path {
-        var path = Path()
-        path.move(to: CGPoint(x: rect.minX, y: rect.midY))
-        path.addQuadCurve(
-            to: CGPoint(x: rect.maxX, y: rect.midY),
-            control: CGPoint(x: rect.midX, y: rect.minY)
-        )
-        path.addQuadCurve(
-            to: CGPoint(x: rect.minX, y: rect.midY),
-            control: CGPoint(x: rect.midX, y: rect.maxY)
-        )
-        path.closeSubpath()
-        return path
-    }
-}
-
-private struct DistantLandscapeShape: Shape {
-    func path(in rect: CGRect) -> Path {
-        var path = Path()
-        path.move(to: CGPoint(x: rect.minX, y: rect.maxY))
-        path.addLine(to: CGPoint(x: rect.minX, y: rect.maxY - rect.height * 0.2))
-        path.addCurve(
-            to: CGPoint(x: rect.midX, y: rect.maxY - rect.height * 0.42),
-            control1: CGPoint(x: rect.width * 0.18, y: rect.height * 0.32),
-            control2: CGPoint(x: rect.width * 0.34, y: rect.height * 0.04)
-        )
-        path.addCurve(
-            to: CGPoint(x: rect.maxX, y: rect.maxY - rect.height * 0.18),
-            control1: CGPoint(x: rect.width * 0.66, y: rect.height * 0.72),
-            control2: CGPoint(x: rect.width * 0.82, y: rect.height * 0.2)
-        )
-        path.addLine(to: CGPoint(x: rect.maxX, y: rect.maxY))
-        path.closeSubpath()
-        return path
-    }
-}
-
-private struct ForegroundLandscapeShape: Shape {
-    func path(in rect: CGRect) -> Path {
-        var path = Path()
-        path.move(to: CGPoint(x: rect.minX, y: rect.maxY))
-        path.addLine(to: CGPoint(x: rect.minX, y: rect.maxY - rect.height * 0.18))
-        path.addCurve(
-            to: CGPoint(x: rect.maxX, y: rect.maxY - rect.height * 0.16),
-            control1: CGPoint(x: rect.width * 0.22, y: rect.height * 0.72),
-            control2: CGPoint(x: rect.width * 0.68, y: rect.height * 0.02)
-        )
-        path.addLine(to: CGPoint(x: rect.maxX, y: rect.maxY))
-        path.closeSubpath()
-        return path
+        .accessibilityHidden(true)
     }
 }

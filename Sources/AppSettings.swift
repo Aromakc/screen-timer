@@ -1,21 +1,23 @@
 import Foundation
 
+/// User preferences persisted in `UserDefaults`.
 struct AppSettings: Equatable {
     var workInterval: TimeInterval
     var breakDuration: TimeInterval
-    var launchPaused: Bool
+    /// Shows breaks as a notch banner instead of a full-screen overlay.
     var compactBreakMode: Bool
     var showBreakVideo: Bool
-    var focusSoundtrackEnabled: Bool
 
     static let `default` = AppSettings(
         workInterval: 20 * 60,
         breakDuration: 20,
-        launchPaused: false,
         compactBreakMode: false,
-        showBreakVideo: false,
-        focusSoundtrackEnabled: false
+        showBreakVideo: false
     )
+
+    /// Matches the Settings sliders: 10–90 minutes of work, 10–60 second breaks.
+    static let workIntervalRange: ClosedRange<TimeInterval> = (10 * 60)...(90 * 60)
+    static let breakDurationRange: ClosedRange<TimeInterval> = 10...60
 }
 
 @MainActor
@@ -28,36 +30,43 @@ final class SettingsStore: ObservableObject {
     private enum Key {
         static let workInterval = "workInterval"
         static let breakDuration = "breakDuration"
-        static let launchPaused = "launchPaused"
         static let compactBreakMode = "compactBreakMode"
         static let showBreakVideo = "showBreakVideo"
-        static let focusSoundtrackEnabled = "focusSoundtrackEnabled"
     }
 
     init() {
         let defaultValue = AppSettings.default
-        let workInterval = defaults.object(forKey: Key.workInterval) as? Double ?? defaultValue.workInterval
-        let breakDuration = defaults.object(forKey: Key.breakDuration) as? Double ?? defaultValue.breakDuration
-        let launchPaused = defaults.object(forKey: Key.launchPaused) as? Bool ?? defaultValue.launchPaused
+        let workInterval = Self.sanitized(
+            defaults.object(forKey: Key.workInterval) as? Double,
+            in: AppSettings.workIntervalRange,
+            fallback: defaultValue.workInterval
+        )
+        let breakDuration = Self.sanitized(
+            defaults.object(forKey: Key.breakDuration) as? Double,
+            in: AppSettings.breakDurationRange,
+            fallback: defaultValue.breakDuration
+        )
         let compactBreakMode = defaults.object(forKey: Key.compactBreakMode) as? Bool ?? defaultValue.compactBreakMode
         let showBreakVideo = defaults.object(forKey: Key.showBreakVideo) as? Bool ?? defaultValue.showBreakVideo
-        let focusSoundtrackEnabled = defaults.object(forKey: Key.focusSoundtrackEnabled) as? Bool ?? defaultValue.focusSoundtrackEnabled
         settings = AppSettings(
             workInterval: workInterval,
             breakDuration: breakDuration,
-            launchPaused: launchPaused,
             compactBreakMode: compactBreakMode,
-            showBreakVideo: showBreakVideo,
-            focusSoundtrackEnabled: focusSoundtrackEnabled
+            showBreakVideo: showBreakVideo
         )
+    }
+
+    /// UserDefaults can be edited outside the app, so reject non-finite values
+    /// and clamp to the same ranges the Settings sliders allow.
+    private static func sanitized(_ value: Double?, in range: ClosedRange<TimeInterval>, fallback: TimeInterval) -> TimeInterval {
+        guard let value, value.isFinite else { return fallback }
+        return min(max(value, range.lowerBound), range.upperBound)
     }
 
     private func save() {
         defaults.set(settings.workInterval, forKey: Key.workInterval)
         defaults.set(settings.breakDuration, forKey: Key.breakDuration)
-        defaults.set(settings.launchPaused, forKey: Key.launchPaused)
         defaults.set(settings.compactBreakMode, forKey: Key.compactBreakMode)
         defaults.set(settings.showBreakVideo, forKey: Key.showBreakVideo)
-        defaults.set(settings.focusSoundtrackEnabled, forKey: Key.focusSoundtrackEnabled)
     }
 }

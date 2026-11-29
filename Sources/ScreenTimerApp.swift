@@ -3,6 +3,7 @@ import SwiftUI
 
 final class AppDelegate: NSObject, NSApplicationDelegate {
     func applicationDidFinishLaunching(_ notification: Notification) {
+        // Menu bar only: no Dock icon or app menu.
         NSApp.setActivationPolicy(.accessory)
     }
 }
@@ -13,8 +14,11 @@ struct ScreenTimerApp: App {
     @StateObject private var model = AppModel()
 
     var body: some Scene {
-        MenuBarExtra("Screen Timer", systemImage: model.isBreakActive ? "eye.circle.fill" : "eye.circle") {
+        MenuBarExtra {
             MenuBarView(model: model)
+        } label: {
+            Image(nsImage: MenuBarIcon.image(progress: model.phaseProgress, isPaused: model.isPaused))
+                .accessibilityLabel("Screen Timer")
         }
         .menuBarExtraStyle(.window)
     }

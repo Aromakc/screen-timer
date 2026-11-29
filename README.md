@@ -10,8 +10,8 @@ Screen Timer is a lightweight macOS menu bar app for timed focus cycles and shor
 - Pause and resume controls
 - Start break manually at any time
 - Full-screen break overlay across your displays
-- Optional compact break panel below the notch or at the top center of each display
-- Optional locally bundled break video and focus soundtrack
+- Optional notch break banner that expands from the top of each display
+- Optional lofi break video
 - Gentle notification when a timed break ends
 - Local settings storage with `UserDefaults`
 - Native macOS visual style using SwiftUI and AppKit
@@ -19,8 +19,8 @@ Screen Timer is a lightweight macOS menu bar app for timed focus cycles and shor
 ## How It Works
 
 - The timer counts down in the menu bar popover.
-- When the work interval ends, the app opens a borderless full-screen overlay with a break prompt and countdown.
-- Compact break mode can show the same prompt in a top-center panel without taking over the display.
+- When the work interval ends, the app opens a borderless full-screen overlay with an animated countdown.
+- The notch break style shows the same countdown in a banner that expands from the notch without taking over the display.
 - You can pause the timer, resume it, open settings, or end a break early.
 
 ## Development
@@ -36,6 +36,14 @@ Screen Timer is a lightweight macOS menu bar app for timed focus cycles and shor
 ```sh
 swift build
 ```
+
+### Package as an App
+
+```sh
+./Packaging/package-app.sh
+```
+
+This builds `dist/ScreenTimer.app`, ad-hoc signed with the App Sandbox (outgoing network only) and Hardened Runtime enabled. It doesn't need an Apple Developer account. Because the app isn't notarized, other Macs will block the first launch: right-click the app and choose **Open**, or allow it under **System Settings → Privacy & Security**.
 
 ## Project Notes
 
@@ -62,9 +70,8 @@ Planned and possible upgrades:
 
 For video calls and screen sharing, breaks should be noticeable without taking over the entire display.
 
-- `Compact break mode` is disabled by default. Enable it to use a fluid top-center panel instead of the full-screen overlay.
-- `Show break video` plays the referenced Claude FM YouTube video with sound in the full-screen presentation. The app requests autoplay, but YouTube or WebKit may require a click before unmuted playback. If `break-video.mp4`, `.mov`, or `.m4v` is added to `Sources/Resources`, that local clip takes precedence and can also appear in compact mode without YouTube branding.
-- `Focus soundtrack` loops `focus-soundtrack.m4a`, `.mp3`, `.wav`, or `.aiff` from `Sources/Resources` while the focus timer is running.
+- The `Notch` break style is off by default. Select it in Settings to use a banner that expands from the notch instead of the full-screen overlay.
+- `Lofi video during breaks` plays the referenced Claude FM YouTube video with sound in the full-screen presentation. The app requests autoplay, but YouTube or WebKit may require a click before unmuted playback. If `break-video.mp4`, `.mov`, or `.m4v` is added to `Sources/Resources`, that local clip takes precedence and can also appear in compact mode without YouTube branding.
 - A gentle system sound announces when a timed break finishes. Ending a break early does not play it.
 - The YouTube fallback requires an internet connection. Both presentation modes continue to work if it cannot load.
 

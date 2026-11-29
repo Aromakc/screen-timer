@@ -1,104 +1,109 @@
+import AppKit
 import SwiftUI
 
 struct MenuBarView: View {
     @ObservedObject var model: AppModel
 
     var body: some View {
-        VStack(alignment: .leading, spacing: DesignTokens.spaceM) {
-            HStack(alignment: .center, spacing: DesignTokens.spaceS) {
-                LogoMarkView()
-                    .frame(width: 28, height: 28)
+        VStack(spacing: DesignTokens.spaceL) {
+            CountdownRing(
+                progress: model.phaseProgress,
+                tint: model.isBreakActive ? DesignTokens.horizonAccent : .blue,
+                time: timeText,
+                caption: caption,
+                dimmed: model.isPaused
+            )
+            .frame(width: 168, height: 168)
 
-                VStack(alignment: .leading, spacing: DesignTokens.spaceXS) {
-                    Text("Screen Timer")
-                        .font(.system(size: 15, weight: .semibold, design: .serif))
-                        .foregroundStyle(.primary)
-
-                    Text(model.statusText)
-                        .font(.system(size: 11))
-                        .foregroundStyle(.secondary)
-                }
-            }
-
-            progressPanel
-
-            VStack(spacing: DesignTokens.spaceS) {
-                if model.isPaused {
-                    Button("Resume timer") {
-                        model.resumeTimer()
-                    }
-                    .buttonStyle(MenuButtonStyle(accented: true))
-                } else {
-                    Button("Pause timer") {
-                        model.pauseTimer()
-                    }
-                    .buttonStyle(MenuButtonStyle(accented: true))
+            HStack(spacing: DesignTokens.spaceM) {
+                IconButton(
+                    symbol: model.isPaused ? "play.fill" : "pause.fill",
+                    help: model.isPaused ? "Resume timer" : "Pause timer",
+                    diameter: 44,
+                    prominent: true
+                ) {
+                    model.isPaused ? model.resumeTimer() : model.pauseTimer()
                 }
 
-                Button("Start break now") {
-                    model.startBreakNow()
+                IconButton(
+                    symbol: model.isBreakActive ? "forward.end.fill" : "eye",
+                    help: model.isBreakActive ? "End break early" : "Start break now",
+                    diameter: 44
+                ) {
+                    model.isBreakActive ? model.skipBreak() : model.startBreakNow()
                 }
-                .buttonStyle(MenuButtonStyle(accented: false))
 
-                Button("Open settings") {
+                IconButton(symbol: "gearshape.fill", help: "Settings", diameter: 44) {
                     model.openSettings()
                 }
-                .buttonStyle(MenuButtonStyle(accented: false))
+
+                IconButton(symbol: "power", help: "Quit Screen Timer", diameter: 44) {
+                    NSApp.terminate(nil)
+                }
             }
         }
-        .padding(DesignTokens.spaceM)
-        .frame(width: 285)
-        .background(.thinMaterial, in: RoundedRectangle(cornerRadius: 22, style: .continuous))
+        .padding(.vertical, DesignTokens.spaceL)
+        .padding(.horizontal, DesignTokens.spaceM)
+        .frame(width: 260)
+        .animation(.spring(duration: 0.35, bounce: 0.2), value: model.isPaused)
+        .animation(.spring(duration: 0.35, bounce: 0.2), value: model.isBreakActive)
     }
 
-    private var progressPanel: some View {
-        VStack(alignment: .leading, spacing: DesignTokens.spaceS) {
-            HStack {
-                Label("Focus cycle", systemImage: "sparkles")
-                    .font(.system(size: 12, weight: .semibold))
-                    .foregroundStyle(.primary)
-                Spacer()
-                Text(model.isBreakActive ? "\(model.breakSecondsRemaining)s left" : model.format(seconds: model.secondsUntilBreak))
-                    .font(.system(size: 11, weight: .medium, design: .rounded))
-                    .foregroundStyle(.secondary)
-            }
+    private var timeText: String {
+        let seconds = model.isBreakActive ? model.breakSecondsRemaining : model.secondsUntilBreak
+        return String(format: "%d:%02d", seconds / 60, seconds % 60)
+    }
 
-            ProgressView(value: model.progressToBreak)
-                .progressViewStyle(.linear)
-                .tint(DesignTokens.focusAccent)
-        }
-        .padding(DesignTokens.spaceM)
-        .background(
-            RoundedRectangle(cornerRadius: DesignTokens.radiusS, style: .continuous)
-                .fill(.ultraThinMaterial)
-        )
+    private var caption: String {
+        if model.isPaused { return "paused" }
+        return model.isBreakActive ? "look away" : "until break"
     }
 }
 
-private struct MenuButtonStyle: ButtonStyle {
-    let accented: Bool
+/// Circular countdown with the remaining time in the center.
+private struct CountdownRing: View {
+    let progress: Double
+    let tint: Color
+    let time: String
+    let caption: String
+    let dimmed: Bool
 
-    func makeBody(configuration: Configuration) -> some View {
-        configuration.label
-            .font(.system(size: 12, weight: .semibold))
-            .foregroundStyle(accented ? .black : .primary)
-            .frame(maxWidth: .infinity)
-            .padding(.vertical, 9)
-            .background(
-                RoundedRectangle(cornerRadius: DesignTokens.radiusS, style: .continuous)
-                    .fill(backgroundColor(pressed: configuration.isPressed))
-                    .overlay(
-                        RoundedRectangle(cornerRadius: DesignTokens.radiusS, style: .continuous)
-                            .stroke(Color.white.opacity(0.12), lineWidth: 1)
-                    )
-            )
-            .contentShape(RoundedRectangle(cornerRadius: DesignTokens.radiusS, style: .continuous))
-    }
+    private let lineWidth: CGFloat = 12
 
-    private func backgroundColor(pressed: Bool) -> Color {
-        if accented {
-            return Color.white.opacity(pressed ? 0.78 : 0.9)
+    var body: some View {
+        ZStack {
+            Circle()
+                .stroke(.white.opacity(0.07), lineWidth: lineWidth)
+
+            Circle()
+                .trim(from: 0, to: max(progress, 0.001))
+                .stroke(
+                    AngularGradient(
+                        colors: [tint.opacity(0.35), tint],
+                        center: .center,
+                        startAngle: .degrees(0),
+                        endAngle: .degrees(360 * max(progress, 0.001))
+                    ),
+                    style: StrokeStyle(lineWidth: lineWidth, lineCap: .round)
+                )
+                .rotationEffect(.degrees(-90))
+                .shadow(color: tint.opacity(0.5), radius: 8)
+                .animation(.linear(duration: 1), value: progress)
+
+            VStack(spacing: 2) {
+                Text(time)
+                    .font(.system(size: 34, weight: .bold, design: .rounded))
+                    .monospacedDigit()
+                    .contentTransition(.numericText(countsDown: true))
+                    .animation(.snappy, value: time)
+                Text(caption)
+                    .font(.system(size: 11, weight: .semibold))
+                    .foregroundStyle(.secondary)
+                    .textCase(.uppercase)
+                    .contentTransition(.opacity)
+            }
         }
-        return Color.white.opacity(pressed ? 0.14 : 0.08)
+        .opacity(dimmed ? 0.5 : 1)
+        .accessibilityElement(children: .combine)
     }
 }

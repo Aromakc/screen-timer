@@ -1,7 +1,60 @@
 <svg width="1024" height="1024" viewBox="0 0 1024 1024" fill="none" xmlns="http://www.w3.org/2000/svg">
-  <rect width="1024" height="1024" fill="#0E1117"/>
-  <path d="M225 519C289.667 426.333 385.333 380 512 380C638.667 380 734.333 426.333 799 519C734.333 611.667 638.667 658 512 658C385.333 658 289.667 611.667 225 519Z" stroke="#F4F1EA" stroke-width="28" stroke-linecap="round" stroke-linejoin="round"/>
-  <path d="M332 594L456 500C484.667 478 503.333 467 512 467C520.667 467 539.333 478 568 500L691 594C644.333 628.667 584.667 646 512 646C439.333 646 379.333 628.667 332 594Z" fill="#617286"/>
-  <path d="M432 647L548 556C573.333 536.667 596.667 530.667 618 538C639.333 545.333 674 564.333 722 595C665.333 639.667 595.333 662 512 662C480 662 453.333 660 432 647Z" fill="#212B38"/>
-  <circle cx="512" cy="458" r="35" fill="#F1B36B"/>
+  <defs>
+    <linearGradient id="bg" x1="512" y1="100" x2="512" y2="924" gradientUnits="userSpaceOnUse">
+      <stop offset="0" stop-color="#1A2030"/>
+      <stop offset="1" stop-color="#090B10"/>
+    </linearGradient>
+    <radialGradient id="skyGlow" cx="512" cy="680" r="420" gradientUnits="userSpaceOnUse">
+      <stop offset="0" stop-color="#F1A35B" stop-opacity="0.38"/>
+      <stop offset="1" stop-color="#F1A35B" stop-opacity="0"/>
+    </radialGradient>
+    <linearGradient id="horizon" x1="190" y1="0" x2="834" y2="0" gradientUnits="userSpaceOnUse">
+      <stop offset="0" stop-color="#F4F1EA" stop-opacity="0"/>
+      <stop offset="0.5" stop-color="#F4F1EA" stop-opacity="0.85"/>
+      <stop offset="1" stop-color="#F4F1EA" stop-opacity="0"/>
+    </linearGradient>
+    <linearGradient id="trail" x1="262" y1="660" x2="626" y2="437" gradientUnits="userSpaceOnUse">
+      <stop offset="0" stop-color="#F1A35B" stop-opacity="0.05"/>
+      <stop offset="1" stop-color="#F6B06A"/>
+    </linearGradient>
+    <radialGradient id="halo" cx="626" cy="437" r="130" gradientUnits="userSpaceOnUse">
+      <stop offset="0" stop-color="#F1A35B" stop-opacity="0.65"/>
+      <stop offset="1" stop-color="#F1A35B" stop-opacity="0"/>
+    </radialGradient>
+    <radialGradient id="sun" cx="612" cy="423" r="58" gradientUnits="userSpaceOnUse">
+      <stop offset="0" stop-color="#FFF8EC"/>
+      <stop offset="0.55" stop-color="#F6BE7A"/>
+      <stop offset="1" stop-color="#EB8A45"/>
+    </radialGradient>
+    <clipPath id="squircle">
+      <rect x="100" y="100" width="824" height="824" rx="185"/>
+    </clipPath>
+  </defs>
+
+  <g clip-path="url(#squircle)">
+    <rect x="100" y="100" width="824" height="824" fill="url(#bg)"/>
+    <rect x="100" y="100" width="824" height="824" fill="url(#skyGlow)"/>
+
+    <!-- Stars -->
+    <circle cx="268" cy="282" r="5" fill="#F4F1EA" fill-opacity="0.55"/>
+    <circle cx="372" cy="214" r="3.5" fill="#F4F1EA" fill-opacity="0.35"/>
+    <circle cx="760" cy="252" r="4.5" fill="#F4F1EA" fill-opacity="0.45"/>
+    <circle cx="820" cy="372" r="3" fill="#F4F1EA" fill-opacity="0.3"/>
+    <circle cx="214" cy="444" r="3" fill="#F4F1EA" fill-opacity="0.3"/>
+
+    <!-- Path of the sun -->
+    <path d="M626 437A250 250 0 0 1 762 660" stroke="#F4F1EA" stroke-opacity="0.32" stroke-width="12" stroke-linecap="round" stroke-dasharray="0.1 30"/>
+    <path d="M262 660A250 250 0 0 1 626 437" stroke="url(#trail)" stroke-width="26" stroke-linecap="round"/>
+
+    <!-- Ground and reflections -->
+    <rect x="100" y="660" width="824" height="264" fill="#07090D" fill-opacity="0.55"/>
+    <rect x="190" y="653" width="644" height="14" rx="7" fill="url(#horizon)"/>
+    <rect x="586" y="704" width="80" height="12" rx="6" fill="#F1A35B" fill-opacity="0.45"/>
+    <rect x="604" y="742" width="44" height="10" rx="5" fill="#F1A35B" fill-opacity="0.25"/>
+
+    <!-- Sun -->
+    <circle cx="626" cy="437" r="130" fill="url(#halo)"/>
+    <circle cx="626" cy="437" r="50" fill="url(#sun)"/>
+  </g>
+  <rect x="100.75" y="100.75" width="822.5" height="822.5" rx="184.25" stroke="#FFFFFF" stroke-opacity="0.08" stroke-width="1.5"/>
 </svg>
