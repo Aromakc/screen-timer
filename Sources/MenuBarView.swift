@@ -3,6 +3,8 @@ import SwiftUI
 
 struct MenuBarView: View {
     @ObservedObject var model: AppModel
+    /// The popover window hosting this view, used to close it before opening Settings.
+    @State private var hostWindow: NSWindow?
 
     var body: some View {
         VStack(spacing: DesignTokens.spaceL) {
@@ -34,6 +36,7 @@ struct MenuBarView: View {
                 }
 
                 IconButton(symbol: "gearshape.fill", help: "Settings", diameter: 44) {
+                    hostWindow?.close()
                     model.openSettings()
                 }
 
@@ -45,6 +48,7 @@ struct MenuBarView: View {
         .padding(.vertical, DesignTokens.spaceL)
         .padding(.horizontal, DesignTokens.spaceM)
         .frame(width: 260)
+        .background(HostWindowReader(window: $hostWindow))
         .animation(.spring(duration: 0.35, bounce: 0.2), value: model.isPaused)
         .animation(.spring(duration: 0.35, bounce: 0.2), value: model.isBreakActive)
     }
@@ -73,7 +77,7 @@ private struct CountdownRing: View {
     var body: some View {
         ZStack {
             Circle()
-                .stroke(.white.opacity(0.07), lineWidth: lineWidth)
+                .stroke(.primary.opacity(0.08), lineWidth: lineWidth)
 
             Circle()
                 .trim(from: 0, to: max(progress, 0.001))
@@ -105,5 +109,23 @@ private struct CountdownRing: View {
         }
         .opacity(dimmed ? 0.5 : 1)
         .accessibilityElement(children: .combine)
+    }
+}
+
+/// Reports the `NSWindow` that contains this view. `MenuBarExtra` has no API for
+/// dismissing its window-style popover, so the window is closed directly.
+private struct HostWindowReader: NSViewRepresentable {
+    @Binding var window: NSWindow?
+
+    func makeNSView(context: Context) -> NSView {
+        let view = NSView()
+        DispatchQueue.main.async { window = view.window }
+        return view
+    }
+
+    func updateNSView(_ nsView: NSView, context: Context) {
+        if window !== nsView.window {
+            DispatchQueue.main.async { window = nsView.window }
+        }
     }
 }

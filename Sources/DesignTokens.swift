@@ -54,7 +54,7 @@ struct IconButton: View {
     let symbol: String
     let help: String
     var diameter: CGFloat = 30
-    /// Filled white with a dark glyph, for the main action in a group.
+    /// Solid fill with an inverted glyph, for the main action in a group.
     var prominent = false
     let action: () -> Void
 
@@ -65,10 +65,10 @@ struct IconButton: View {
             Image(systemName: symbol)
                 .font(.system(size: diameter * 0.38, weight: .semibold))
                 .contentTransition(.symbolEffect(.replace))
-                .foregroundStyle(prominent ? Color.black : Color.white.opacity(isHovering ? 1 : 0.8))
+                .foregroundStyle(prominent ? AnyShapeStyle(.background) : AnyShapeStyle(.primary.opacity(isHovering ? 1 : 0.8)))
                 .frame(width: diameter, height: diameter)
                 .background(Circle().fill(fill))
-                .overlay(Circle().stroke(.white.opacity(prominent ? 0 : 0.12), lineWidth: 1))
+                .overlay(Circle().stroke(.primary.opacity(prominent ? 0 : 0.12), lineWidth: 1))
                 .contentShape(Circle())
         }
         .buttonStyle(PressScaleButtonStyle())
@@ -82,9 +82,9 @@ struct IconButton: View {
 
     private var fill: Color {
         if prominent {
-            return .white.opacity(isHovering ? 1 : 0.9)
+            return .primary.opacity(isHovering ? 1 : 0.88)
         }
-        return .white.opacity(isHovering ? 0.16 : 0.08)
+        return .primary.opacity(isHovering ? 0.14 : 0.07)
     }
 }
 

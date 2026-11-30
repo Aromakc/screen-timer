@@ -28,6 +28,7 @@ struct BreakOverlayView: View {
             .padding(.vertical, DesignTokens.spaceXL)
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity)
+        .environment(\.colorScheme, .dark)
     }
 }
 

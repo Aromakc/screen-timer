@@ -9,6 +9,11 @@ enum MediaAssets {
         resource(named: "break-video", extensions: ["mp4", "mov", "m4v"])
     }
 
+    /// Optional recording used for the dial's tick sound instead of the synthesized one.
+    static var dialTickURL: URL? {
+        resource(named: "dial-tick", extensions: ["wav", "aif", "aiff", "caf", "mp3", "m4a"])
+    }
+
     static var breakVideoSource: BreakVideoSource {
         if let breakVideoURL {
             return .local(breakVideoURL)

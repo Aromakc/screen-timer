@@ -19,7 +19,6 @@ final class SettingsWindowController {
         }
 
         let rootView = SettingsView(settingsStore: settingsStore)
-            .preferredColorScheme(.dark)
 
         let hostingController = NSHostingController(rootView: rootView)
         let window = NSWindow(
